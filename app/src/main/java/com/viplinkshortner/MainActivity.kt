@@ -327,12 +327,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setOnClickListener {
-                val wv = currentWebView()
-                if (wv != null && wv.canGoBack()) {
-                    wv.goBack()
-                } else {
-                    finish()
-                }
+                handleSmartBack()
             }
         }
         topBar.addView(backButton, LinearLayout.LayoutParams(36.dp(), 38.dp()))
@@ -486,8 +481,7 @@ class MainActivity : Activity() {
         }
 
         addSleekControl(true, "Back") {
-            val wv = currentWebView()
-            if (wv != null && wv.canGoBack()) wv.goBack()
+            handleSmartBack()
         }
         addSleekControl(false, "Forward") {
             val wv = currentWebView()
@@ -685,9 +679,17 @@ class MainActivity : Activity() {
 
     private fun showTabsSwitcherDialog() {
         if (tabSessions.isEmpty()) {
-            Toast.makeText(this, "No active tabs. Unlock the browser first.", Toast.LENGTH_SHORT).show()
+            AlertDialog.Builder(this)
+                .setTitle("Active VIP Tabs (0)")
+                .setMessage("No active tabs open.")
+                .setPositiveButton("➕ New Tab") { _, _ ->
+                    launchUrl("https://www.google.com", openInNewTab = true)
+                }
+                .setNegativeButton("Close", null)
+                .show()
             return
         }
+
         val items = tabSessions.mapIndexed { idx, tab ->
             val activeMark = if (idx == activeTabIndex) "✅ " else "📄 "
             val host = try {
@@ -701,7 +703,10 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Active VIP Tabs (${tabSessions.size})")
             .setItems(items) { _, which -> switchToTab(which) }
-            .setNeutralButton("🗑️ Close Current Tab") { _, _ ->
+            .setPositiveButton("➕ New Tab") { _, _ ->
+                launchUrl("https://www.google.com", openInNewTab = true)
+            }
+            .setNeutralButton("🗑️ Close Current") { _, _ ->
                 if (activeTabIndex in tabSessions.indices) closeTab(activeTabIndex)
             }
             .setNegativeButton("Close", null)
@@ -818,6 +823,24 @@ class MainActivity : Activity() {
                 val uri = request?.url ?: return false
                 val scheme = uri.scheme?.lowercase() ?: return false
                 val rawUrl = uri.toString()
+
+                if (scheme == "intent") {
+                    try {
+                        val intent = Intent.parseUri(rawUrl, Intent.URI_INTENT_SCHEME)
+                        val fallbackUrl = intent.getStringExtra("browser_fallback_url")
+                        if (intent.resolveActivity(packageManager) != null) {
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(intent)
+                        } else if (!fallbackUrl.isNullOrBlank()) {
+                            view?.loadUrl(fallbackUrl)
+                        } else {
+                            Toast.makeText(this@MainActivity, "No app found to open this link", Toast.LENGTH_SHORT).show()
+                        }
+                    } catch (_: Exception) {
+                        Toast.makeText(this@MainActivity, "Unable to open intent link", Toast.LENGTH_SHORT).show()
+                    }
+                    return true
+                }
 
                 if (scheme != "http" && scheme != "https") {
                     try {
@@ -980,13 +1003,21 @@ class MainActivity : Activity() {
         unlockBrowserButton.text = if (allVisited) "🔓 UNLOCK BROWSER" else "🔒 VISIT ALL BUTTONS FIRST"
     }
 
-    @Suppress("DEPRECATION")
-    override fun onBackPressed() {
+    private fun handleSmartBack() {
         val wv = currentWebView()
         if (wv != null && wv.canGoBack()) {
             wv.goBack()
+        } else if (tabSessions.size > 1) {
+            closeTab(activeTabIndex)
+        } else if (webCard.visibility == View.VISIBLE) {
+            showWelcomeScreen()
         } else {
-            super.onBackPressed()
+            finish()
         }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        handleSmartBack()
     }
 }
