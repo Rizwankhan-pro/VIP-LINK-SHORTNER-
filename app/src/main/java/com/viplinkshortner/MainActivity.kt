@@ -619,7 +619,7 @@ class MainActivity : Activity() {
                 lockScreenOverlay.visibility = View.GONE
                 webCard.visibility = View.VISIBLE
                 bookmarkButton.visibility = View.VISIBLE
-                if (tabSessions.isEmpty()) createAndSwitchTab("https://www.google.com")
+                if (tabSessions.isEmpty()) createAndSwitchTab("about:blank")
                 status.text = "Browser unlocked"
             }
         }
@@ -812,6 +812,51 @@ class MainActivity : Activity() {
         }
     }
 
+    /**
+     * Try to hand an HTTP(S) link to its associated native app (YouTube, etc.).
+     * On Android 11+, REQUIRE_NON_BROWSER avoids sending the URL to another browser.
+     * If no native app handles it, the caller keeps the page in this WebView.
+     */
+    private fun tryOpenNativeApp(url: String): Boolean {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
+                startActivity(intent)
+                true
+            } catch (_: android.content.ActivityNotFoundException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            }
+        }
+
+        // Older Android fallback: choose a matching non-browser app if available.
+        val browserPackages = setOf(
+            "com.android.chrome", "com.chrome.beta", "com.chrome.dev",
+            "com.google.android.apps.chrome", "com.sec.android.app.sbrowser",
+            "org.mozilla.firefox", "com.opera.browser", "com.microsoft.emmx",
+            "com.brave.browser", "com.duckduckgo.mobile.android"
+        )
+        val candidates = packageManager.queryIntentActivities(intent, 0)
+            .filter {
+                it.activityInfo.packageName != packageName &&
+                it.activityInfo.packageName !in browserPackages
+            }
+        val target = candidates.firstOrNull()?.activityInfo ?: return false
+        return try {
+            intent.component = android.content.ComponentName(target.packageName, target.name)
+            startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun configureWebViewInstance(wv: WebView, session: TabSession) {
         wv.settings.javaScriptEnabled = true
         wv.settings.domStorageEnabled = true
@@ -840,15 +885,29 @@ class MainActivity : Activity() {
             ): Boolean {
                 val uri = request?.url ?: return false
                 val scheme = uri.scheme?.lowercase() ?: return false
+                val rawUrl = uri.toString()
+
+                // Custom app schemes (intent://, youtube://, etc.) should open externally.
                 if (scheme != "http" && scheme != "https") {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    } catch (_: Exception) {
+                        Toast.makeText(this@MainActivity, "No app found to open this link", Toast.LENGTH_SHORT).show()
+                    }
                     return true
                 }
-                val rawUrl = uri.toString()
+
                 val redirected = resolveRedirectUrl(rawUrl)
                 if (redirected != rawUrl) {
                     view?.loadUrl(redirected)
                     return true
                 }
+
+                // Only hand top-level navigations to native apps; page assets stay in WebView.
+                if (request.isForMainFrame && tryOpenNativeApp(rawUrl)) {
+                    return true
+                }
+
                 if (scheme == "http") {
                     val httpsUrl = rawUrl.replaceFirst("http://", "https://")
                     view?.loadUrl(httpsUrl)
