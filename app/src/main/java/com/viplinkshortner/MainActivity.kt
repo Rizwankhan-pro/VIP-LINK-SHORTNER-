@@ -48,7 +48,9 @@ class MainActivity : Activity() {
     private val bookmarks = mutableListOf<Bookmark>()
     private val redirectRules = mutableListOf<RedirectRule>()
     private val lockButtons = mutableListOf<LockButton>()
-    private val dbUrl = "https://shallu-a902f-default-rtdb.firebaseio.com"
+    private val defaultDbUrl = "https://shallu-a902f-default-rtdb.firebaseio.com"
+    private var dbUrl: String = ""
+    private val firebasePrefs by lazy { getSharedPreferences("vip_link_shortner_settings", MODE_PRIVATE) }
     private val adminPin = "8710"
     private val secretAdminKeyword = "adminvip"
 
@@ -107,6 +109,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = Color.rgb(10, 16, 32)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
+        dbUrl = firebasePrefs.getString("firebase_db_url", defaultDbUrl) ?: defaultDbUrl
         buildUi()
 
         if (dbUrl.isNotBlank()) {
@@ -1060,7 +1063,8 @@ class MainActivity : Activity() {
             "➕ Add Link Redirect Rule",
             "🗑️ View / Delete Redirect Rules (${redirectRules.size})",
             "🔖 Add Shared Bookmark (All Users)",
-            "❌ Delete Shared Bookmark"
+            "❌ Delete Shared Bookmark",
+            "🔥 Firebase: Configure / Disconnect"
         )
         AlertDialog.Builder(this)
             .setTitle("⚙️ VIP Admin Controls")
@@ -1072,9 +1076,62 @@ class MainActivity : Activity() {
                     3 -> showManageRedirectRulesPanel()
                     4 -> showAdminAddPanel()
                     5 -> showAdminDeletePanel()
+                    6 -> showFirebaseSettings()
                 }
             }
             .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun showFirebaseSettings() {
+        val input = EditText(this).apply {
+            hint = "https://your-project-default-rtdb.firebaseio.com"
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setText(dbUrl)
+        }
+        val message = if (dbUrl.isBlank()) {
+            "Firebase is disconnected on this device. Enter a Realtime Database URL to connect."
+        } else {
+            "Connected URL: $dbUrl\\n\\nSet a new Realtime Database URL, or disconnect Firebase on this device."
+        }
+        AlertDialog.Builder(this)
+            .setTitle("🔥 Firebase Settings")
+            .setMessage(message)
+            .setView(input)
+            .setPositiveButton("Save / Connect") { _, _ ->
+                val entered = input.text.toString().trim().trimEnd('/')
+                val valid = entered.startsWith("https://") &&
+                    (entered.contains("firebaseio.com") || entered.contains("firebasedatabase.app"))
+                if (!valid) {
+                    Toast.makeText(this, "Enter a valid HTTPS Firebase Realtime Database URL", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                dbUrl = entered
+                firebasePrefs.edit().putString("firebase_db_url", dbUrl).apply()
+                Toast.makeText(this, "Firebase URL saved. Syncing data...", Toast.LENGTH_SHORT).show()
+                loadSharedBookmarks()
+                loadLockScreenButtons()
+                loadRedirectRules()
+            }
+            .setNeutralButton("Disconnect") { _, _ ->
+                AlertDialog.Builder(this)
+                    .setTitle("Disconnect Firebase?")
+                    .setMessage("This only removes the Firebase connection from this app on this device. It does NOT delete anything from your Firebase database.")
+                    .setPositiveButton("Disconnect") { _, _ ->
+                        dbUrl = ""
+                        firebasePrefs.edit().putString("firebase_db_url", "").apply()
+                        bookmarks.clear()
+                        redirectRules.clear()
+                        lockButtons.clear()
+                        clickedLockButtonIds.clear()
+                        renderLockScreenButtons()
+                        Toast.makeText(this, "Firebase disconnected on this device", Toast.LENGTH_LONG).show()
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
@@ -1097,7 +1154,7 @@ class MainActivity : Activity() {
             }.setNegativeButton("Cancel", null).show()
     }
 
-    private fun pushLockButton(title: String, link: String) {
+    private fun pushLockButton(title: String, link: String) {\n        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
         thread {
             try {
                 val conn = URL(dbUrl.trimEnd('/') + "/config/lock_screen_buttons.json").openConnection() as HttpURLConnection
@@ -1120,7 +1177,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun loadLockScreenButtons() {
+    private fun loadLockScreenButtons() {\n        if (dbUrl.isBlank()) return
         thread {
             try {
                 val conn = URL(dbUrl.trimEnd('/') + "/config/lock_screen_buttons.json").openConnection() as HttpURLConnection
@@ -1275,7 +1332,7 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun pushRedirectRuleToFirebase(matchPattern: String, redirectUrl: String) {
+    private fun pushRedirectRuleToFirebase(matchPattern: String, redirectUrl: String) {\n        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
         status.text = "Saving Redirect Rule..."
         thread {
             try {
@@ -1317,7 +1374,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun deleteRedirectRuleFromFirebase(rule: RedirectRule) {
+    private fun deleteRedirectRuleFromFirebase(rule: RedirectRule) {\n        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
         if (rule.id.isBlank()) return
         status.text = "Deleting Redirect Rule..."
         thread {
@@ -1346,7 +1403,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun loadRedirectRules(onComplete: (() -> Unit)? = null) {
+    private fun loadRedirectRules(onComplete: (() -> Unit)? = null) {\n        if (dbUrl.isBlank()) { rulesLoadedOnce = true; onComplete?.invoke(); return }
         thread {
             try {
                 val connection = URL(dbUrl.trimEnd('/') + "/config/redirect_rules.json")
@@ -1430,7 +1487,7 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun pushBookmarkToFirebase(name: String, url: String, code: String) {
+    private fun pushBookmarkToFirebase(name: String, url: String, code: String) {\n        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
         status.text = "Publishing bookmark..."
         thread {
             try {
@@ -1454,6 +1511,10 @@ class MainActivity : Activity() {
                 }
 
                 val responseCode = connection.responseCode
+                val responseBody = try {
+                    val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
+                    stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                } catch (_: Exception) { "" }
                 connection.disconnect()
 
                 runOnUiThread {
@@ -1461,8 +1522,9 @@ class MainActivity : Activity() {
                         Toast.makeText(this, "Published for all users!", Toast.LENGTH_SHORT).show()
                         loadSharedBookmarks()
                     } else {
-                        status.text = "Firebase error ($responseCode). Check DB rules."
-                        Toast.makeText(this, "Failed: HTTP $responseCode", Toast.LENGTH_LONG).show()
+                        val detail = responseBody.take(220).ifBlank { "No error details returned" }
+                        status.text = "Firebase HTTP $responseCode: $detail"
+                        Toast.makeText(this, "Firebase HTTP $responseCode: $detail", Toast.LENGTH_LONG).show()
                     }
                 }
             } catch (e: Exception) {
@@ -1474,7 +1536,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun deleteBookmarkFromFirebase(bookmark: Bookmark) {
+    private fun deleteBookmarkFromFirebase(bookmark: Bookmark) {\n        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
         if (bookmark.id.isBlank()) return
         status.text = "Deleting bookmark..."
         thread {
@@ -1503,7 +1565,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun loadSharedBookmarks() {
+    private fun loadSharedBookmarks() {\n        if (dbUrl.isBlank()) return
         thread {
             try {
                 val connection = URL(dbUrl.trimEnd('/') + "/bookmarks.json")
