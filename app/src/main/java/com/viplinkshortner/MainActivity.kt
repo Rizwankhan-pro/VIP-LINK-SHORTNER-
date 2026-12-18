@@ -183,7 +183,7 @@ class MainActivity : Activity() {
                                         textSize = 16f
                                         setTextColor(Color.rgb(126, 34, 206))
                                         setPadding(20.dp(), 18.dp(), 20.dp(), 18.dp())
-                                        textIsSelectable = true
+                                        setTextIsSelectable(true)
                                     }
                                     AlertDialog.Builder(this)
                                         .setTitle("Your Short Link")
