@@ -36,6 +36,8 @@ class MainActivity : Activity() {
     private lateinit var webCard: FrameLayout
     private lateinit var lockDescText: TextView
     private lateinit var lockButtonsContainer: LinearLayout
+    private lateinit var unlockBrowserButton: TextView
+    private val clickedLockButtonIds = mutableSetOf<String>()
     private lateinit var tabsCountBtn: TextView
     private lateinit var searchBarBox: LinearLayout
     private lateinit var addressInput: EditText
@@ -601,7 +603,7 @@ class MainActivity : Activity() {
         }
         lockScreenOverlay.addView(lockButtonsContainer, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
 
-        val unlockButton = TextView(this).apply {
+        unlockBrowserButton = TextView(this).apply {
             text = "🔓 UNLOCK BROWSER"
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
@@ -610,6 +612,10 @@ class MainActivity : Activity() {
             background = roundedBg(primaryBlue, 14f)
             setPadding(24.dp(), 15.dp(), 24.dp(), 15.dp())
             setOnClickListener {
+                if (lockButtons.any { !clickedLockButtonIds.contains(it.id) }) {
+                    Toast.makeText(this@MainActivity, "Please visit all buttons first", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
                 lockScreenOverlay.visibility = View.GONE
                 webCard.visibility = View.VISIBLE
                 bookmarkButton.visibility = View.VISIBLE
@@ -617,7 +623,8 @@ class MainActivity : Activity() {
                 status.text = "Browser unlocked"
             }
         }
-        lockScreenOverlay.addView(unlockButton, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8.dp() })
+        lockScreenOverlay.addView(unlockBrowserButton, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8.dp() })
+        updateUnlockButtonState()
 
         whiteSheet.addView(lockScreenOverlay, LinearLayout.LayoutParams(-1, -1))
 
@@ -1076,6 +1083,7 @@ class MainActivity : Activity() {
                 }
                 runOnUiThread {
                     lockButtons.clear(); lockButtons.addAll(loaded)
+                    clickedLockButtonIds.retainAll(lockButtons.map { it.id }.toSet())
                     renderLockScreenButtons()
                 }
             } catch (_: Exception) { }
@@ -1092,15 +1100,27 @@ class MainActivity : Activity() {
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(Color.WHITE)
                 gravity = Gravity.CENTER
-                background = roundedBg(Color.rgb(37, 99, 235), 12f)
+                background = roundedBg(if (clickedLockButtonIds.contains(item.id)) Color.rgb(22, 163, 74) else Color.rgb(37, 99, 235), 12f)
                 setPadding(18.dp(), 13.dp(), 18.dp(), 13.dp())
                 setOnClickListener {
+                    clickedLockButtonIds.add(item.id)
+                    background = roundedBg(Color.rgb(22, 163, 74), 12f)
+                    updateUnlockButtonState()
                     try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url))) }
                     catch (_: Exception) { Toast.makeText(this@MainActivity, "Unable to open link", Toast.LENGTH_SHORT).show() }
                 }
             }
             lockButtonsContainer.addView(btn, LinearLayout.LayoutParams(-1, -2).apply { if (index > 0) topMargin = 9.dp() })
         }
+        updateUnlockButtonState()
+    }
+
+    private fun updateUnlockButtonState() {
+        if (!::unlockBrowserButton.isInitialized) return
+        val allVisited = lockButtons.all { clickedLockButtonIds.contains(it.id) }
+        unlockBrowserButton.isEnabled = allVisited
+        unlockBrowserButton.alpha = if (allVisited) 1f else 0.48f
+        unlockBrowserButton.text = if (allVisited) "🔓 UNLOCK BROWSER" else "🔒 VISIT ALL BUTTONS FIRST"
     }
 
     private fun showManageLockButtonsPanel() {
