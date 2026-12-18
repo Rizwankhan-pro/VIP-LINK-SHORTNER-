@@ -1154,7 +1154,8 @@ class MainActivity : Activity() {
             }.setNegativeButton("Cancel", null).show()
     }
 
-    private fun pushLockButton(title: String, link: String) {\n        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
+    private fun pushLockButton(title: String, link: String) {
+        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
         thread {
             try {
                 val conn = URL(dbUrl.trimEnd('/') + "/config/lock_screen_buttons.json").openConnection() as HttpURLConnection
@@ -1177,7 +1178,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun loadLockScreenButtons() {\n        if (dbUrl.isBlank()) return
+    private fun loadLockScreenButtons() {
+        if (dbUrl.isBlank()) return
         thread {
             try {
                 val conn = URL(dbUrl.trimEnd('/') + "/config/lock_screen_buttons.json").openConnection() as HttpURLConnection
@@ -1332,7 +1334,8 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun pushRedirectRuleToFirebase(matchPattern: String, redirectUrl: String) {\n        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
+    private fun pushRedirectRuleToFirebase(matchPattern: String, redirectUrl: String) {
+        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
         status.text = "Saving Redirect Rule..."
         thread {
             try {
@@ -1374,7 +1377,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun deleteRedirectRuleFromFirebase(rule: RedirectRule) {\n        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
+    private fun deleteRedirectRuleFromFirebase(rule: RedirectRule) {
+        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
         if (rule.id.isBlank()) return
         status.text = "Deleting Redirect Rule..."
         thread {
@@ -1403,7 +1407,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun loadRedirectRules(onComplete: (() -> Unit)? = null) {\n        if (dbUrl.isBlank()) { rulesLoadedOnce = true; onComplete?.invoke(); return }
+    private fun loadRedirectRules(onComplete: (() -> Unit)? = null) {
+        if (dbUrl.isBlank()) { rulesLoadedOnce = true; onComplete?.invoke(); return }
         thread {
             try {
                 val connection = URL(dbUrl.trimEnd('/') + "/config/redirect_rules.json")
@@ -1487,7 +1492,8 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun pushBookmarkToFirebase(name: String, url: String, code: String) {\n        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
+    private fun pushBookmarkToFirebase(name: String, url: String, code: String) {
+        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
         status.text = "Publishing bookmark..."
         thread {
             try {
@@ -1536,7 +1542,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun deleteBookmarkFromFirebase(bookmark: Bookmark) {\n        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
+    private fun deleteBookmarkFromFirebase(bookmark: Bookmark) {
+        if (dbUrl.isBlank()) { Toast.makeText(this, "Connect Firebase in Admin first", Toast.LENGTH_LONG).show(); return }
         if (bookmark.id.isBlank()) return
         status.text = "Deleting bookmark..."
         thread {
@@ -1565,7 +1572,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun loadSharedBookmarks() {\n        if (dbUrl.isBlank()) return
+    private fun loadSharedBookmarks() {
+        if (dbUrl.isBlank()) return
         thread {
             try {
                 val connection = URL(dbUrl.trimEnd('/') + "/bookmarks.json")
