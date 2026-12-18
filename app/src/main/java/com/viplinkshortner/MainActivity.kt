@@ -110,6 +110,15 @@ class MainActivity : Activity() {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         dbUrl = firebasePrefs.getString("firebase_db_url", defaultDbUrl) ?: defaultDbUrl
+        // Built-in lock-screen buttons are stored in the app source and remain available offline.
+        lockButtons.clear()
+        lockButtons.addAll(
+            listOf(
+                LockButton("builtin_vip_channel", "1. JOIN TELEGRAM", "https://t.me/VIPCHEATS_VIP"),
+                LockButton("builtin_vip_group", "2. JOIN TELEGRAM", "https://t.me/+wqzT_Vu47TY2ZjA1"),
+                LockButton("builtin_chat_group", "3. JOIN CHAT GROUP", "https://t.me/VIPChatsGroup")
+            )
+        )
         buildUi()
 
         if (dbUrl.isNotBlank()) {
@@ -1123,7 +1132,7 @@ class MainActivity : Activity() {
                         firebasePrefs.edit().putString("firebase_db_url", "").apply()
                         bookmarks.clear()
                         redirectRules.clear()
-                        lockButtons.clear()
+                        lockButtons.removeAll { !it.id.startsWith("builtin_") }
                         clickedLockButtonIds.clear()
                         renderLockScreenButtons()
                         Toast.makeText(this, "Firebase disconnected on this device", Toast.LENGTH_LONG).show()
@@ -1200,7 +1209,11 @@ class MainActivity : Activity() {
                     }
                 }
                 runOnUiThread {
-                    lockButtons.clear(); lockButtons.addAll(loaded)
+                    // Keep built-in buttons and append Firebase-managed buttons without duplicates.
+                    val builtIns = lockButtons.filter { it.id.startsWith("builtin_") }
+                    lockButtons.clear()
+                    lockButtons.addAll(builtIns)
+                    lockButtons.addAll(loaded.filterNot { item -> builtIns.any { it.url == item.url } })
                     clickedLockButtonIds.retainAll(lockButtons.map { it.id }.toSet())
                     renderLockScreenButtons()
                 }
