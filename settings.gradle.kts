@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "VIP_LINK_SHORTNER"
-include(":app")
+rootProject.name = "VIPBrowser"
+include ':app'
