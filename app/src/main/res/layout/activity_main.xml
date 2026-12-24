@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0D0B09"
+    android:orientation="vertical">
+
+    <!-- Luxury Top Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="#15120E"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp">
+
+        <Button
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="#00000000"
+            android:text="←"
+            android:textColor="#D4AF37"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/btnHome"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="#00000000"
+            android:text="⌂"
+            android:textColor="#D4AF37"
+            android:textSize="20sp" />
+
+        <EditText
+            android:id="@+id/etUrl"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginHorizontal="6dp"
+            android:layout_weight="1"
+            android:background="#221D17"
+            android:hint="Search Google or type URL..."
+            android:imeOptions="actionGo"
+            android:inputType="textUri"
+            android:paddingHorizontal="14dp"
+            android:singleLine="true"
+            android:textColor="#F5E6C4"
+            android:textColorHint="#8A7B5C"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnGo"
+            android:layout_width="50dp"
+            android:layout_height="38dp"
+            android:background="#D4AF37"
+            android:text="GO"
+            android:textColor="#0D0B09"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnRefresh"
+            android:layout_width="38dp"
+            android:layout_height="40dp"
+            android:background="#00000000"
+            android:text="↻"
+            android:textColor="#D4AF37"
+            android:textSize="20sp" />
+    </LinearLayout>
+
+    <!-- Thin Gold Divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#D4AF37" />
+
+    <!-- Main WebView -->
+    <WebView
+        android:id="@+id/webView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Persistent ACTIVATE Bar (Har page par dikhega) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#120E0B"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp">
+
+        <Button
+            android:id="@+id/btnActivate"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:backgroundTint="#6E0F14"
+            android:text="★ ACTIVATE"
+            android:textColor="#F5D77F"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</LinearLayout>
