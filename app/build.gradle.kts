@@ -1,22 +1,30 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    id 'com.android.application'
 }
+
 android {
-    namespace = "com.viplinkshortner"
-    compileSdk = 35
+    namespace 'com.vipcheats.browser'
+    compileSdk 34
+
     defaultConfig {
-        applicationId = "com.viplinkshortner"
-        minSdk = 23
-        targetSdk = 35
-        versionCode = 3
-        versionName = "3.0"
+        applicationId "com.vipcheats.browser"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
 }
